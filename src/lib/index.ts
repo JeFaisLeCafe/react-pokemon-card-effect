@@ -1,13 +1,13 @@
-// Export components
-export * from './components/HoloCard';
-export * from './components/HoloEffect';
+import './styles.css';
 
-// Export hooks
-export * from './hooks/useHoloEffect';
-
-// Export types
-export * from './types';
-
-// Import styles
-import './styles/holo-card.scss';
-import './styles/holo-effects.scss';
+export { HoloCard } from './components/HoloCard';
+export { useHoloEffect } from './hooks/useHoloEffect';
+export { HoloEffectType } from './types';
+export type {
+  HoloArtWindow,
+  HoloCardProps,
+  HoloEffect,
+  HoloFoilArea,
+  UseHoloEffectOptions,
+  UseHoloEffectReturn,
+} from './types';

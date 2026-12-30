@@ -1,136 +1,66 @@
-import { ReactNode, RefObject } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 
-/**
- * Types of holographic effects available
- */
-export enum HoloEffectType {
-  COSMOS = 'cosmos',
-  GALAXY = 'galaxy',
-  REVERSE = 'reverse',
-  VINTAGE = 'vintage',
-  LEGENDARY = 'legendary',
-  RADIANT = 'radiant',
-  PRISM = 'prism',
-  RAINBOW = 'rainbow',
-  STANDARD = 'standard',
+/** The available foils. Plain strings ("cosmos") work too. */
+export const HoloEffectType = {
+  STANDARD: 'standard',
+  COSMOS: 'cosmos',
+  GALAXY: 'galaxy',
+  REVERSE: 'reverse',
+  VINTAGE: 'vintage',
+  LEGENDARY: 'legendary',
+  RADIANT: 'radiant',
+  PRISM: 'prism',
+  RAINBOW: 'rainbow',
+} as const;
+
+export type HoloEffect = (typeof HoloEffectType)[keyof typeof HoloEffectType];
+
+/** Where the foil shows: the whole card, only the artwork, or everything but the artwork. */
+export type HoloFoilArea = 'full' | 'art' | 'frame';
+
+/** Position of the artwork inside the card, in % from each edge. */
+export interface HoloArtWindow {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
-/**
- * Base props for the HoloCard component
- */
-export interface HoloCardProps {
-  /**
-   * The card image URL
-   */
-  cardImage: string;
-  
-  /**
-   * The type of holographic effect to apply
-   */
-  effectType: HoloEffectType;
-  
-  /**
-   * Width of the card in pixels or CSS units
-   */
-  width?: string | number;
-  
-  /**
-   * Height of the card in pixels or CSS units
-   */
-  height?: string | number;
-  
-  /**
-   * Whether to enable gyroscope support for mobile devices
-   */
+export interface UseHoloEffectOptions {
+  /** Maximum tilt in degrees. 0 keeps the card flat. Default 14. */
+  maxRotation?: number;
+  /** Tilt the card with the phone. iOS also needs a call to `requestGyroscope` from a tap. */
   enableGyroscope?: boolean;
-  
-  /**
-   * Custom class name for the card container
-   */
+  /** From 1 (calm) to 10 (nervous). Default 5. */
+  gyroscopeSensitivity?: number;
+  /** Move gently on its own until someone touches the card. */
+  autoPlay?: boolean;
+}
+
+export interface UseHoloEffectReturn<T extends HTMLElement = HTMLDivElement> {
+  ref: RefObject<T | null>;
+  /** Asks for motion access where the browser requires it. Call it from a click handler. */
+  requestGyroscope: () => Promise<boolean>;
+}
+
+export interface HoloCardProps extends UseHoloEffectOptions {
+  /** Card image URL. Leave it out to pass your own markup as children. */
+  cardImage?: string;
+  /** Text alternative of the image. */
+  alt?: string;
+  effectType?: HoloEffect;
+  /** Strength of the foil, from 0 to 1.5. Default 1. */
+  intensity?: number;
+  foilArea?: HoloFoilArea;
+  /** Used when `foilArea` is "art" or "frame". */
+  artWindow?: HoloArtWindow;
+  /** Image whose opaque parts receive the foil. Replaces `foilArea`. */
+  foilMask?: string;
+  width?: string | number;
+  /** Leave it out to keep the 5:7 ratio of a trading card. */
+  height?: string | number;
   className?: string;
-  
-  /**
-   * Custom styles for the card container
-   */
-  style?: React.CSSProperties;
-  
-  /**
-   * Children elements to render inside the card
-   */
+  style?: CSSProperties;
   children?: ReactNode;
-  
-  /**
-   * Callback when the card is clicked
-   */
   onClick?: () => void;
 }
-
-/**
- * Props for the HoloEffect component
- */
-export interface HoloEffectProps {
-  /**
-   * The type of holographic effect to apply
-   */
-  effectType: HoloEffectType;
-  
-  /**
-   * The rotation angle in degrees for the X axis
-   */
-  rotateX: number;
-  
-  /**
-   * The rotation angle in degrees for the Y axis
-   */
-  rotateY: number;
-  
-  /**
-   * Custom class name for the effect container
-   */
-  className?: string;
-}
-
-/**
- * Return type for the useHoloEffect hook
- */
-export interface UseHoloEffectReturn {
-  /**
-   * Reference to the element to track mouse movement on
-   */
-  ref: RefObject<HTMLDivElement>;
-  
-  /**
-   * The rotation angle in degrees for the X axis
-   */
-  rotateX: number;
-  
-  /**
-   * The rotation angle in degrees for the Y axis
-   */
-  rotateY: number;
-  
-  /**
-   * Whether the mouse is currently over the element
-   */
-  isHovering: boolean;
-}
-
-/**
- * Options for the useHoloEffect hook
- */
-export interface UseHoloEffectOptions {
-  /**
-   * Maximum rotation angle in degrees
-   */
-  maxRotation?: number;
-  
-  /**
-   * Whether to enable gyroscope support for mobile devices
-   */
-  enableGyroscope?: boolean;
-  
-  /**
-   * Sensitivity of the gyroscope effect (1-10)
-   */
-  gyroscopeSensitivity?: number;
-} 

@@ -1,129 +1,71 @@
 # React Pokémon Card Effect
 
-A React & TypeScript library for creating holographic Pokémon card effects.
+Holographic foil for your cards, in one React component. Nine effects, plain CSS, no dependency.
 
-![Pokémon Card Effect Demo](https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_3.png)
+**[Live demo](https://pesoury.fr/pokemon-cards/)**
 
-## Installation
+## Install
 
 ```bash
 npm install react-pokemon-card-effect
 ```
 
-## Usage
+## Use
 
-```jsx
-import { HoloCard, HoloEffectType } from 'react-pokemon-card-effect';
-// Import the styles
-import 'react-pokemon-card-effect/dist/assets/output-CMGRxOEV.css';
+```tsx
+import { HoloCard } from 'react-pokemon-card-effect'
+import 'react-pokemon-card-effect/styles.css'
 
-function MyComponent() {
-  return (
-    <HoloCard
-      cardImage="https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_3.png"
-      effectType={HoloEffectType.COSMOS}
-      width={300}
-      height={420}
-      enableGyroscope={false}
-    />
-  );
-}
+<HoloCard cardImage="/my-card.png" alt="My card" effectType="cosmos" />
 ```
 
-## Available Effects
+Any markup works too: leave out `cardImage` and pass children.
 
-The library provides several holographic effect types:
+## Effects
 
-- `COSMOS` - Colorful holographic effect with small stars
-- `GALAXY` - Deep space-like holographic effect
-- `REVERSE` - Silver/white reverse holographic effect
-- `VINTAGE` - Warm-toned vintage holographic effect
-- `LEGENDARY` - Gold-toned legendary holographic effect
-- `RADIANT` - Radiant holographic effect with a center glow
-- `PRISM` - Rainbow prism holographic effect
-- `RAINBOW` - Vibrant rainbow holographic effect
-- `STANDARD` - Standard holographic effect
+`standard`, `cosmos`, `galaxy`, `reverse`, `vintage`, `legendary`, `radiant`, `prism`, `rainbow`.
+`HoloEffectType.COSMOS` still works if you prefer constants.
 
-## Components
+## Props
 
-### HoloCard
+| Prop | Default | What it does |
+|------|---------|--------------|
+| `cardImage` | | Card image URL |
+| `alt` | `''` | Text alternative of the image |
+| `effectType` | `'standard'` | Which foil to use |
+| `intensity` | `1` | Strength of the foil, from 0 to 1.5 |
+| `foilArea` | `'full'` | `'full'`, `'art'` (artwork only) or `'frame'` (everything else) |
+| `artWindow` | `{ top: 12, right: 8, bottom: 40, left: 8 }` | Position of the artwork, in % from each edge |
+| `foilMask` | | Image whose opaque parts receive the foil |
+| `maxRotation` | `14` | Maximum tilt in degrees, 0 for none |
+| `autoPlay` | `false` | Moves gently until someone touches the card |
+| `enableGyroscope` | `false` | Tilts with the phone |
+| `gyroscopeSensitivity` | `5` | From 1 to 10 |
+| `width`, `height` | `300`, 5:7 ratio | Size of the card |
+| `className`, `style`, `children`, `onClick` | | As usual. With `onClick`, the card is a real button |
 
-The main component for rendering a holographic Pokémon card.
+The tilt stops when the visitor asks for reduced motion.
 
-#### Props
+## Hook
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `cardImage` | `string` | (required) | URL of the card image |
-| `effectType` | `HoloEffectType` | (required) | Type of holographic effect to apply |
-| `width` | `string \| number` | `300` | Width of the card |
-| `height` | `string \| number` | `420` | Height of the card |
-| `enableGyroscope` | `boolean` | `false` | Enable gyroscope support for mobile devices |
-| `className` | `string` | `''` | Additional CSS class name |
-| `style` | `React.CSSProperties` | `{}` | Additional inline styles |
-| `children` | `ReactNode` | `undefined` | Children elements to render inside the card |
-| `onClick` | `() => void` | `undefined` | Callback when the card is clicked |
+`useHoloEffect` writes the pointer position as CSS variables (`--holo-x`, `--holo-y`, `--holo-on`, `--holo-rx`, `--holo-ry`) on any element, without re-rendering it.
 
-### HoloEffect
-
-A component for rendering just the holographic effect layer. This is used internally by `HoloCard` but can also be used independently.
-
-#### Props
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `effectType` | `HoloEffectType` | (required) | Type of holographic effect to apply |
-| `rotateX` | `number` | (required) | Rotation angle in degrees for the X axis |
-| `rotateY` | `number` | (required) | Rotation angle in degrees for the Y axis |
-| `className` | `string` | `''` | Additional CSS class name |
-
-## Hooks
-
-### useHoloEffect
-
-A hook for handling the holographic effect interactions.
-
-```jsx
-import { useHoloEffect } from 'react-pokemon-card-effect';
-
-function MyComponent() {
-  const { ref, rotateX, rotateY, isHovering } = useHoloEffect({
-    maxRotation: 10,
-    enableGyroscope: true,
-    gyroscopeSensitivity: 5,
-  });
-
-  return (
-    <div ref={ref} style={{ transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)` }}>
-      {/* Your content here */}
-    </div>
-  );
-}
+```tsx
+const { ref, requestGyroscope } = useHoloEffect<HTMLDivElement>({ maxRotation: 10 })
 ```
 
-#### Options
+On iOS, motion access needs a tap: call `requestGyroscope()` from a click handler.
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `maxRotation` | `number` | `10` | Maximum rotation angle in degrees |
-| `enableGyroscope` | `boolean` | `false` | Enable gyroscope support for mobile devices |
-| `gyroscopeSensitivity` | `number` | `5` | Sensitivity of the gyroscope effect (1-10) |
+## From 0.1 to 0.2
 
-## License
+- Import `react-pokemon-card-effect/styles.css` instead of the file with a hash in its name.
+- `useHoloEffect` no longer returns `rotateX`, `rotateY` and `isHovering`: read the CSS variables.
+- The `HoloEffect` component is gone. `HoloEffect` is now the type of the effect names.
 
-MIT
+## Work on it
 
-## Author
-
-Created by [JeFaisLeCafé](https://github.com/JeFaisLeCafe)
-
-## Support My Work
-
-If you find this library useful, consider supporting my work:
-
-- [Buy Me a Coffee](https://studio.buymeacoffee.com/dashboard)
-- Crypto: `0x2bBc7D67BCFAE6a5ab1400853fE40721CB5D5B00`
+`npm run dev` starts the demo, `npm run build:lib` builds the package.
 
 ## Credits
 
-Inspired by [poke-holo.simey.me](https://poke-holo.simey.me/)
+Inspired by [poke-holo.simey.me](https://poke-holo.simey.me/). The effects and drawings here are written from scratch. MIT license.

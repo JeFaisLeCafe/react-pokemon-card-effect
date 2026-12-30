@@ -1,105 +1,135 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { UseHoloEffectOptions, UseHoloEffectReturn } from '../types';
+import { useCallback, useEffect, useRef } from 'react';
+import type { UseHoloEffectOptions, UseHoloEffectReturn } from '../types';
+
+type MotionPermission = { requestPermission?: () => Promise<'granted' | 'denied'> };
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const REST = { x: 0.5, y: 0.5, on: 0 };
 
 /**
- * Custom hook to handle the holographic effect interactions
- * @param options Configuration options for the holographic effect
- * @returns Object containing the ref, rotation values, and hover state
+ * Follows the pointer (or the phone) and writes the position as CSS variables on the element:
+ * --holo-x and --holo-y (0 to 1), --holo-on (0 to 1), --holo-rx and --holo-ry (degrees).
+ * Nothing goes through React state, so moving the pointer never re-renders the card.
  */
-export const useHoloEffect = (options?: UseHoloEffectOptions): UseHoloEffectReturn => {
-  const {
-    maxRotation = 10,
-    enableGyroscope = false,
-    gyroscopeSensitivity = 5,
-  } = options || {};
+export function useHoloEffect<T extends HTMLElement = HTMLDivElement>({
+  maxRotation = 14,
+  enableGyroscope = false,
+  gyroscopeSensitivity = 5,
+  autoPlay = false,
+}: UseHoloEffectOptions = {}): UseHoloEffectReturn<T> {
+  const ref = useRef<T | null>(null);
 
-  const ref = useRef<HTMLDivElement>(null);
-  const [rotateX, setRotateX] = useState(0);
-  const [rotateY, setRotateY] = useState(0);
-  const [isHovering, setIsHovering] = useState(false);
-
-  // Handle mouse movement
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!ref.current) return;
-
-    const rect = ref.current.getBoundingClientRect();
-    
-    // Calculate the center of the element
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    
-    // Calculate the mouse position relative to the center
-    const mouseX = e.clientX - centerX;
-    const mouseY = e.clientY - centerY;
-    
-    // Calculate the rotation values based on mouse position
-    // Normalize by the element dimensions and apply the max rotation
-    const rotX = (mouseY / (rect.height / 2)) * maxRotation * -1;
-    const rotY = (mouseX / (rect.width / 2)) * maxRotation;
-    
-    setRotateX(rotX);
-    setRotateY(rotY);
-  }, [maxRotation]);
-
-  // Handle mouse enter/leave
-  const handleMouseEnter = useCallback(() => {
-    setIsHovering(true);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setIsHovering(false);
-    setRotateX(0);
-    setRotateY(0);
-  }, []);
-
-  // Handle gyroscope for mobile devices
-  useEffect(() => {
-    if (!enableGyroscope) return;
-
-    const handleDeviceOrientation = (e: DeviceOrientationEvent) => {
-      if (!e.beta || !e.gamma) return;
-      
-      // Beta is the front-to-back tilt in degrees, where front is positive
-      // Gamma is the left-to-right tilt in degrees, where right is positive
-      const beta = e.beta;
-      const gamma = e.gamma;
-      
-      // Normalize and apply sensitivity
-      const sensitivity = gyroscopeSensitivity / 10;
-      const rotX = Math.max(Math.min(beta * sensitivity, maxRotation), -maxRotation);
-      const rotY = Math.max(Math.min(gamma * sensitivity, maxRotation), -maxRotation);
-      
-      setRotateX(rotX);
-      setRotateY(rotY);
-    };
-
-    window.addEventListener('deviceorientation', handleDeviceOrientation);
-    
-    return () => {
-      window.removeEventListener('deviceorientation', handleDeviceOrientation);
-    };
-  }, [enableGyroscope, maxRotation, gyroscopeSensitivity]);
-
-  // Add mouse event listeners
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
 
-    element.addEventListener('mouseenter', handleMouseEnter);
-    element.addEventListener('mouseleave', handleMouseLeave);
-    element.addEventListener('mousemove', handleMouseMove as unknown as EventListener);
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const now = { ...REST };
+    const target = { ...REST };
+    const speed = { x: 0, y: 0, on: 0 };
+    let frame = 0;
+    let last = 0;
+    let touched = false;
+    let visible = true;
+    let origin: { beta: number; gamma: number } | null = null;
+
+    const write = () => {
+      const tilt = calm.matches ? 0 : maxRotation * 2 * now.on;
+      const set = (name: string, value: number, unit = '') =>
+        element.style.setProperty(name, value.toFixed(4) + unit);
+      set('--holo-x', now.x);
+      set('--holo-y', now.y);
+      set('--holo-on', clamp(now.on, 0, 1));
+      set('--holo-rx', (0.5 - now.y) * tilt, 'deg');
+      set('--holo-ry', (now.x - 0.5) * tilt, 'deg');
+    };
+
+    // A damped spring: quick to follow the pointer, soft when it lets go.
+    const step = (time: number) => {
+      const dt = Math.min(0.032, (time - last) / 1000 || 0.016);
+      last = time;
+      const playing = autoPlay && !touched && visible && !calm.matches;
+      if (playing) {
+        target.x = 0.5 + 0.36 * Math.sin(time / 1300);
+        target.y = 0.5 + 0.3 * Math.cos(time / 1700);
+        target.on = 1;
+      }
+      let moving = playing;
+      for (const key of ['x', 'y', 'on'] as const) {
+        const force = (target[key] - now[key]) * 170 - speed[key] * 22;
+        speed[key] += force * dt;
+        now[key] += speed[key] * dt;
+        if (Math.abs(speed[key]) > 0.002 || Math.abs(target[key] - now[key]) > 0.001) moving = true;
+        else now[key] = target[key];
+      }
+      write();
+      frame = moving ? requestAnimationFrame(step) : 0;
+    };
+    const wake = () => {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    };
+
+    const follow = (event: PointerEvent) => {
+      const box = element.getBoundingClientRect();
+      touched = true;
+      target.x = clamp((event.clientX - box.left) / box.width, 0, 1);
+      target.y = clamp((event.clientY - box.top) / box.height, 0, 1);
+      target.on = 1;
+      wake();
+    };
+    const release = () => {
+      touched = false;
+      Object.assign(target, REST);
+      wake();
+    };
+    const orient = (event: DeviceOrientationEvent) => {
+      if (event.beta === null || event.gamma === null || touched || !visible) return;
+      // The way the phone is held at the start counts as flat.
+      origin ??= { beta: event.beta, gamma: event.gamma };
+      const range = 60 / gyroscopeSensitivity;
+      target.x = clamp(0.5 + (event.gamma - origin.gamma) / (range * 4), 0, 1);
+      target.y = clamp(0.5 + (event.beta - origin.beta) / (range * 4), 0, 1);
+      target.on = 1;
+      wake();
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && autoPlay) wake();
+    });
+    observer.observe(element);
+
+    element.addEventListener('pointerenter', follow);
+    element.addEventListener('pointermove', follow);
+    element.addEventListener('pointerleave', release);
+    element.addEventListener('pointercancel', release);
+    if (enableGyroscope) window.addEventListener('deviceorientation', orient);
+    write();
+    if (autoPlay) wake();
 
     return () => {
-      element.removeEventListener('mouseenter', handleMouseEnter);
-      element.removeEventListener('mouseleave', handleMouseLeave);
-      element.removeEventListener('mousemove', handleMouseMove as unknown as EventListener);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      element.removeEventListener('pointerenter', follow);
+      element.removeEventListener('pointermove', follow);
+      element.removeEventListener('pointerleave', release);
+      element.removeEventListener('pointercancel', release);
+      window.removeEventListener('deviceorientation', orient);
     };
-  }, [handleMouseEnter, handleMouseLeave, handleMouseMove]);
+  }, [maxRotation, enableGyroscope, gyroscopeSensitivity, autoPlay]);
 
-  return { 
-    ref, 
-    rotateX, 
-    rotateY, 
-    isHovering 
-  } as UseHoloEffectReturn;
-}; 
+  const requestGyroscope = useCallback(async () => {
+    if (typeof DeviceOrientationEvent === 'undefined') return false;
+    const ask = (DeviceOrientationEvent as unknown as MotionPermission).requestPermission;
+    if (!ask) return true;
+    try {
+      return (await ask()) === 'granted';
+    } catch {
+      return false;
+    }
+  }, []);
+
+  return { ref, requestGyroscope };
+}

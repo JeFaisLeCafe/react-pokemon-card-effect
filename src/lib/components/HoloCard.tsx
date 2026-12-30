@@ -1,76 +1,66 @@
-import React from 'react';
-import { HoloCardProps } from '../types';
+import type { CSSProperties } from 'react';
 import { useHoloEffect } from '../hooks/useHoloEffect';
-import HoloEffect from './HoloEffect';
-import '../styles/holo-card.scss';
+import type { HoloCardProps } from '../types';
 
-/**
- * Component that renders a holographic Pokémon card
- */
-export const HoloCard: React.FC<HoloCardProps> = ({
+const size = (value?: string | number) => (typeof value === 'number' ? `${value}px` : value);
+
+/** A card that tilts and shines like foil when the pointer moves over it. */
+export function HoloCard({
   cardImage,
-  effectType,
+  alt = '',
+  effectType = 'standard',
+  intensity = 1,
+  foilArea = 'full',
+  artWindow = { top: 12, right: 8, bottom: 40, left: 8 },
+  foilMask,
   width = 300,
-  height = 420,
-  enableGyroscope = false,
+  height,
   className = '',
-  style = {},
+  style,
   children,
   onClick,
-}) => {
-  // Use the holo effect hook to handle interactions
-  const { ref, rotateX, rotateY, isHovering } = useHoloEffect({
-    enableGyroscope,
-    maxRotation: 10,
-  });
+  ...options
+}: HoloCardProps) {
+  const { ref } = useHoloEffect<HTMLDivElement>(options);
 
-  // Convert width and height to string with px if they are numbers
-  const widthStyle = typeof width === 'number' ? `${width}px` : width;
-  const heightStyle = typeof height === 'number' ? `${height}px` : height;
-
-  // Combine styles
-  const cardStyles: React.CSSProperties = {
+  const variables = {
+    width: size(width),
+    height: size(height),
+    '--holo-intensity': intensity,
+    '--holo-art-top': `${artWindow.top}%`,
+    '--holo-art-right': `${artWindow.right}%`,
+    '--holo-art-bottom': `${artWindow.bottom}%`,
+    '--holo-art-left': `${artWindow.left}%`,
+    ...(foilMask ? { '--holo-mask': `url("${foilMask}")` } : null),
     ...style,
-    width: widthStyle,
-    height: heightStyle,
-    transform: isHovering ? `rotateX(${rotateX}deg) rotateY(${rotateY}deg)` : 'rotateX(0) rotateY(0)',
-  };
+  } as CSSProperties;
 
-  // Generate class names
-  const cardClassNames = `holo-card ${isHovering ? 'holo-card--active' : ''} ${className}`;
+  const content = (
+    <span className="holo-card__body">
+      {cardImage && <img className="holo-card__image" src={cardImage} alt={alt} draggable={false} />}
+      {children && <span className="holo-card__content">{children}</span>}
+      <span className="holo-card__foil" aria-hidden="true" />
+      <span className="holo-card__glare" aria-hidden="true" />
+    </span>
+  );
 
   return (
     <div
       ref={ref}
-      className={cardClassNames}
-      style={cardStyles}
-      onClick={onClick}
+      className={`holo-card ${className}`.trim()}
+      style={variables}
+      data-effect={effectType}
+      data-area={foilMask ? 'mask' : foilArea}
     >
-      <div className="holo-card__image-container">
-        <img
-          src={cardImage}
-          alt="Pokémon Card"
-          className="holo-card__image"
-        />
-      </div>
-      
-      {/* Render the holographic effect when hovering */}
-      {isHovering && (
-        <HoloEffect
-          effectType={effectType}
-          rotateX={rotateX}
-          rotateY={rotateY}
-        />
-      )}
-      
-      {/* Render children if provided */}
-      {children && (
-        <div className="holo-card__content">
-          {children}
-        </div>
+      {onClick ? (
+        <button type="button" className="holo-card__button" onClick={onClick}>
+          {content}
+        </button>
+      ) : (
+        content
       )}
     </div>
   );
-};
+}
 
-export default HoloCard; 
+export default HoloCard;

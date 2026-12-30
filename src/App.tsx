@@ -1,140 +1,100 @@
-import { useState } from 'react'
-import './App.css'
-import { HoloCard } from './lib/components/HoloCard'
-import { HoloEffectType } from './lib/types'
+import { useEffect, useState } from 'react'
+import { HoloCard, type HoloFoilArea } from './lib'
+import './lib/styles.css'
+import { ART, CARDS, CardFace } from './cards'
 
-// Sample Pokémon card images
-const POKEMON_CARDS = [
-  {
-    id: 1,
-    name: 'Charizard',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_3.png',
-    effect: HoloEffectType.COSMOS,
-  },
-  {
-    id: 2,
-    name: 'Pikachu',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM9/SM9_EN_33.png',
-    effect: HoloEffectType.GALAXY,
-  },
-  {
-    id: 3,
-    name: 'Mewtwo',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_75.png',
-    effect: HoloEffectType.LEGENDARY,
-  },
-  {
-    id: 4,
-    name: 'Eevee',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM9/SM9_EN_155.png',
-    effect: HoloEffectType.RAINBOW,
-  },
-  {
-    id: 5,
-    name: 'Gengar',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_70.png',
-    effect: HoloEffectType.PRISM,
-  },
-  {
-    id: 6,
-    name: 'Snorlax',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM10/SM10_EN_173.png',
-    effect: HoloEffectType.REVERSE,
-  },
-  {
-    id: 7,
-    name: 'Mew',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM12/SM12_EN_76.png',
-    effect: HoloEffectType.RADIANT,
-  },
-  {
-    id: 8,
-    name: 'Jigglypuff',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM9/SM9_EN_135.png',
-    effect: HoloEffectType.VINTAGE,
-  },
-  {
-    id: 9,
-    name: 'Bulbasaur',
-    image: 'https://assets.pokemon.com/assets/cms2/img/cards/web/SM9/SM9_EN_1.png',
-    effect: HoloEffectType.STANDARD,
-  },
-]
+const AREAS: [HoloFoilArea, string][] = [['full', 'Toute la carte'], ['art', 'Le dessin'], ['frame', 'Le tour']]
 
-function App() {
-  const [selectedEffect, setSelectedEffect] = useState<HoloEffectType | 'all'>('all')
-  const [enableGyroscope, setEnableGyroscope] = useState(false)
+function askMotion() {
+  const ask = (window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined)?.requestPermission
+  return ask ? ask().catch(() => 'denied') : Promise.resolve('granted')
+}
 
-  // Filter cards based on selected effect
-  const filteredCards = selectedEffect === 'all'
-    ? POKEMON_CARDS
-    : POKEMON_CARDS.filter(card => card.effect === selectedEffect)
+export default function App() {
+  const [index, setIndex] = useState(0)
+  const [area, setArea] = useState<HoloFoilArea>('full')
+  const [intensity, setIntensity] = useState(1)
+  const [tilt, setTilt] = useState(14)
+  const [image, setImage] = useState<string>()
+  const [gyro, setGyro] = useState(false)
+  const [note, setNote] = useState('')
+  const card = CARDS[index]
+  const touch = window.matchMedia('(hover: none)').matches
+
+  useEffect(() => () => { if (image) URL.revokeObjectURL(image) }, [image])
+
+  const code = [
+    "import { HoloCard } from 'react-pokemon-card-effect'",
+    "import 'react-pokemon-card-effect/styles.css'",
+    '',
+    '<HoloCard',
+    '  cardImage="/ma-carte.png"',
+    '  alt="Ma carte"',
+    `  effectType="${card.effect}"`,
+    ...(area !== 'full' ? [`  foilArea="${area}"`] : []),
+    ...(intensity !== 1 ? [`  intensity={${intensity}}`] : []),
+    ...(tilt !== 14 ? [`  maxRotation={${tilt}}`] : []),
+    '/>',
+  ].join('\n')
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); setNote('Code copié.') } catch { setNote('Copie impossible ici : sélectionnez le code à la main.') }
+  }
+  const pick = (file?: File) => { if (file?.type.startsWith('image/')) setImage(URL.createObjectURL(file)) }
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>Pokémon Card Holographic Effects</h1>
-        <p>Hover over the cards to see the holographic effects in action!</p>
+    <div className="page" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}>
+      <header>
+        <a href="/">pesoury.fr</a>
+        <h1>Cartes holo</h1>
+        <p>Neuf effets brillants pour vos cartes, dans un composant React. Passez la souris ou le doigt dessus.</p>
       </header>
 
-      <div className="controls">
-        <div className="effect-selector">
-          <label htmlFor="effect-select">Select Effect: </label>
-          <select
-            id="effect-select"
-            value={selectedEffect}
-            onChange={(e) => setSelectedEffect(e.target.value as HoloEffectType | 'all')}
-          >
-            <option value="all">All Effects</option>
-            {Object.values(HoloEffectType).map((effect) => (
-              <option key={effect} value={effect}>
-                {effect.charAt(0).toUpperCase() + effect.slice(1)}
-              </option>
+      <main className="atelier">
+        <div className="scene">
+          <HoloCard key={`${card.effect}${image ?? ''}`} width="min(100%, 390px)" effectType={card.effect} intensity={intensity} foilArea={area} artWindow={ART} maxRotation={tilt} enableGyroscope={gyro} autoPlay={!gyro} cardImage={image} alt="Votre image">
+            {!image && <CardFace card={card} />}
+          </HoloCard>
+        </div>
+
+        <div className="reglages">
+          <div className="choix" role="group" aria-label="Effet">
+            {CARDS.map((c, i) => (
+              <button key={c.effect} aria-pressed={i === index} onClick={() => setIndex(i)}>{c.label}</button>
             ))}
-          </select>
-        </div>
-
-        <div className="gyroscope-toggle">
-          <label htmlFor="gyroscope-checkbox">
-            <input
-              id="gyroscope-checkbox"
-              type="checkbox"
-              checked={enableGyroscope}
-              onChange={() => setEnableGyroscope(!enableGyroscope)}
-            />
-            Enable Gyroscope (for mobile devices)
-          </label>
-        </div>
-      </div>
-
-      <div className="card-grid">
-        {filteredCards.map((card) => (
-          <div key={card.id} className="card-container">
-            <HoloCard
-              cardImage={card.image}
-              effectType={card.effect}
-              enableGyroscope={enableGyroscope}
-              width={240}
-              height={336}
-            />
-            <div className="card-info">
-              <h3>{card.name}</h3>
-              <p>Effect: {card.effect}</p>
-            </div>
           </div>
-        ))}
-      </div>
+          <div className="choix" role="group" aria-label="Zone brillante">
+            {AREAS.map(([a, label]) => <button key={a} aria-pressed={a === area} onClick={() => setArea(a)}>{label}</button>)}
+          </div>
+          <label>Brillance<input type="range" min="0" max="1.5" step="0.1" value={intensity} onInput={(e) => setIntensity(+e.currentTarget.value)} onChange={() => {}} /></label>
+          <label>Inclinaison<input type="range" min="0" max="30" value={tilt} onInput={(e) => setTilt(+e.currentTarget.value)} onChange={() => {}} /></label>
+          <div className="choix">
+            <label className="fichier">Essayer avec votre image<input type="file" accept="image/*" onChange={(e) => pick(e.currentTarget.files?.[0])} /></label>
+            {image && <button onClick={() => setImage(undefined)}>Retirer l’image</button>}
+            {touch && !gyro && <button onClick={async () => { const ok = (await askMotion()) === 'granted'; setGyro(ok); if (!ok) setNote('Le téléphone a refusé l’accès au mouvement.') }}>Incliner avec le téléphone</button>}
+          </div>
+          <pre><code>{code}</code></pre>
+          <div className="choix"><button className="plein" onClick={copy}>Copier le code</button><span role="status">{note}</span></div>
+        </div>
+      </main>
 
-      <footer className="app-footer">
-        <p>
-          Created with React & TypeScript. Inspired by{' '}
-          <a href="https://poke-holo.simey.me/" target="_blank" rel="noopener noreferrer">
-            poke-holo.simey.me
-          </a>
-        </p>
+      <section>
+        <h2>Les neuf effets</h2>
+        <ul>
+          {CARDS.map((c, i) => (
+            <li key={c.effect}>
+              <HoloCard width="100%" effectType={c.effect} foilArea={c.effect === 'reverse' ? 'frame' : 'full'} artWindow={ART} onClick={() => { setIndex(i); setImage(undefined); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                <CardFace card={c} />
+              </HoloCard>
+              <span>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <footer>
+        <p>Le code est <a href="https://github.com/JeFaisLeCafe/react-pokemon-card-effect">sur GitHub</a>. L’idée vient de <a href="https://poke-holo.simey.me/">poke-holo.simey.me</a>, les effets et les dessins sont refaits de zéro.</p>
       </footer>
     </div>
   )
 }
-
-export default App
