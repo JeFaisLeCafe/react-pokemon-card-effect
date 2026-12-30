@@ -10,7 +10,7 @@
   "types": "dist/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "https://github.com/JeFaisLeCafe/react-pokemon-card-effect"
+    "url": "git+https://github.com/JeFaisLeCafe/react-pokemon-card-effect.git"
   },
   "homepage": "https://pesoury.fr/pokemon-cards/",
   "files": [
