@@ -93,7 +93,7 @@ export default function App() {
       </section>
 
       <footer>
-        <p>Le code est <a href="https://github.com/JeFaisLeCafe/react-pokemon-card-effect">sur GitHub</a>. L’idée vient de <a href="https://poke-holo.simey.me/">poke-holo.simey.me</a>, les effets et les dessins sont refaits de zéro.</p>
+        <p>Le composant est <a href="https://www.npmjs.com/package/react-pokemon-card-effect">sur npm</a> et son code <a href="https://github.com/JeFaisLeCafe/react-pokemon-card-effect">sur GitHub</a>. L’idée vient de <a href="https://poke-holo.simey.me/">poke-holo.simey.me</a>, les effets et les dessins sont refaits de zéro.</p>
       </footer>
     </div>
   )

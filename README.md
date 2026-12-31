@@ -2,7 +2,7 @@
 
 Holographic foil for your cards, in one React component. Nine effects, plain CSS, no dependency.
 
-**[Live demo](https://holo.pesoury.fr/)**
+**[Live demo](https://holo.pesoury.fr/)** · **[npm package](https://www.npmjs.com/package/react-pokemon-card-effect)**
 
 ## Install
 
@@ -69,3 +69,8 @@ On iOS, motion access needs a tap: call `requestGyroscope()` from a click handle
 ## Credits
 
 Inspired by [poke-holo.simey.me](https://poke-holo.simey.me/). The effects and drawings here are written from scratch. MIT license.
+
+## Releasing
+
+- Every push to `main` puts the demo online with Vercel.
+- To publish on npm: raise the version in `package.json`, push, then create a GitHub release with the matching tag (for example `v0.3.0`). GitHub Actions publishes the package.
