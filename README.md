@@ -2,7 +2,7 @@
 
 Holographic foil for your cards, in one React component. Nine effects, plain CSS, no dependency.
 
-**[Live demo](https://pesoury.fr/pokemon-cards/)**
+**[Live demo](https://holo.pesoury.fr/)**
 
 ## Install
 

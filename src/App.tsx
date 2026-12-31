@@ -45,7 +45,7 @@ export default function App() {
   return (
     <div className="page" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}>
       <header>
-        <a href="/">pesoury.fr</a>
+        <a href="https://pesoury.fr/">pesoury.fr</a>
         <h1>Cartes holo</h1>
         <p>Neuf effets brillants pour vos cartes, dans un composant React. Passez la souris ou le doigt dessus.</p>
       </header>

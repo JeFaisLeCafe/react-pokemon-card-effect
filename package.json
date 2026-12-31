@@ -12,7 +12,7 @@
     "type": "git",
     "url": "git+https://github.com/JeFaisLeCafe/react-pokemon-card-effect.git"
   },
-  "homepage": "https://pesoury.fr/pokemon-cards/",
+  "homepage": "https://holo.pesoury.fr/",
   "files": [
     "dist"
   ],
